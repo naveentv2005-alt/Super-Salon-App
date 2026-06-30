@@ -1,0 +1,1314 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <title>Super Salon App</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js">
+    </script>
+    <style>
+        :root {
+            --dark-blue: #0a1930;
+            --gold: #d4af37;
+            --light-gold: #f1e5ac;
+            --white: #ffffff;
+        }
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+        body {
+            background-color: var(--dark-blue);
+            color: var(--gold);
+            min-height: 100vh;
+            min-height: 100dvh;
+            font-size: 14px;
+            display: flex;
+            flex-direction: column;
+            width: 100%;
+            overflow-x: hidden;
+            -webkit-tap-highlight-color: transparent;
+        }
+        .app-header {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 10px 12px;
+            background: rgba(10, 25, 48, 0.98);
+            border-bottom: 2px solid var(--gold);
+            position: sticky;
+            top: 0;
+            z-index: 100;
+            width: 100%;
+            flex-shrink: 0;
+        }
+        .logo-area {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+        .logo-area i {
+            font-size: 24px;
+            color: var(--gold);
+            animation: pulse 2s infinite;
+        }
+        @keyframes pulse {
+            0% { transform: scale(1); }
+            50% { transform: scale(1.1); }
+            100% { transform: scale(1); }
+        }
+        .logo-area h1 {
+            font-size: 20px;
+            font-weight: 900;
+            background: linear-gradient(45deg, var(--gold), #ffd700, #daa520);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            letter-spacing: 0.5px;
+        }
+        .header-right {
+            position: absolute;
+            right: 8px;
+            display: flex;
+            flex-direction: column;
+            align-items: flex-end;
+            gap: 2px;
+        }
+        .nav-icons {
+            display: flex;
+            gap: 8px;
+            font-size: 0.9rem;
+            color: var(--gold);
+        }
+        .nav-icon-item {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            gap: 1px;
+        }
+        .nav-icon-item i {
+            padding: 6px;
+            border-radius: 50%;
+            background: rgba(212, 175, 55, 0.1);
+            font-size: 1rem;
+        }
+        .nav-icon-item span {
+            font-size: 0.55rem;
+            font-weight: 700;
+            letter-spacing: 0.3px;
+            color: var(--light-gold);
+            white-space: nowrap;
+        }
+        .nav-icon-item:hover i {
+            background: var(--gold);
+            color: var(--dark-blue);
+            transform: scale(1.1);
+        }
+        .pages-container {
+            flex: 1;
+            width: 100%;
+            overflow-y: auto;
+            scroll-behavior: smooth;
+            scrollbar-width: none;
+            -ms-overflow-style: none;
+        }
+        .pages-container::-webkit-scrollbar {
+            display: none;
+        }
+        .page {
+            display: none;
+            animation: fadeSlideIn 0.4s cubic-bezier(0.2, 0.9, 0.4, 1);
+            min-height: 100%;
+            width: 100%;
+        }
+        .page.active {
+            display: block;
+        }
+        @keyframes fadeSlideIn {
+            0% { opacity: 0; transform: translateY(16px); }
+            100% { opacity: 1; transform: translateY(0); }
+        }
+        .back-arrow {
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            color: var(--gold);
+            font-weight: 700;
+            font-size: 0.85rem;
+            cursor: pointer;
+            margin: 10px 0;
+            transition: 0.3s;
+            padding: 6px 14px;
+            border-radius: 18px;
+            background: rgba(212, 175, 55, 0.1);
+            width: fit-content;
+        }
+        .back-arrow:hover {
+            background: var(--gold);
+            color: var(--dark-blue);
+        }
+        h2 {
+            font-weight: 900;
+            font-size: 1.6rem;
+            color: var(--gold);
+            margin-bottom: 6px;
+            text-shadow: 2px 2px 6px rgba(0, 0, 0, 0.5);
+            text-align: center;
+        }
+        .page-description {
+            text-align: center;
+            color: var(--light-gold);
+            font-size: 0.8rem;
+            margin-bottom: 16px;
+            opacity: 0.9;
+            font-weight: 500;
+        }
+        .card {
+            background: linear-gradient(145deg, #0f2748, #0a1930);
+            border: 2px solid var(--gold);
+            border-radius: 16px;
+            padding: 16px;
+            margin: 10px auto;
+            max-width: 100%;
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.5);
+        }
+        .card-wide {
+            max-width: 100%;
+        }
+        .card-title {
+            text-align: center;
+            margin-bottom: 14px;
+            font-size: 20px;
+            font-weight: 900;
+            color: var(--gold);
+            position: relative;
+        }
+        .card-title::after {
+            content: '';
+            display: block;
+            width: 40px;
+            height: 2px;
+            background: var(--gold);
+            margin: 8px auto;
+            border-radius: 2px;
+        }
+        .form-group {
+            margin-bottom: 10px;
+        }
+        .form-group label {
+            display: block;
+            margin-bottom: 4px;
+            font-weight: 700;
+            font-size: 12px;
+            color: var(--light-gold);
+        }
+        .password-wrapper {
+            position: relative;
+        }
+        .password-wrapper .form-control {
+            padding-right: 40px;
+        }
+        .eye-icon {
+            position: absolute;
+            right: 10px;
+            top: 50%;
+            transform: translateY(-50%);
+            cursor: pointer;
+            color: var(--gold);
+            font-size: 1rem;
+            transition: 0.3s;
+        }
+        .form-control {
+            width: 100%;
+            padding: 10px 12px;
+            border: 2px solid var(--gold);
+            border-radius: 10px;
+            background: rgba(255, 255, 255, 0.08);
+            color: var(--white);
+            font-size: 13px;
+            font-weight: 500;
+            transition: all 0.3s;
+        }
+        .form-control:focus {
+            outline: none;
+            border-color: #ffd700;
+            box-shadow: 0 0 0 3px rgba(212, 175, 55, 0.35);
+        }
+        .form-control.error {
+            border-color: #f44336;
+            box-shadow: 0 0 0 3px rgba(244, 67, 54, 0.3);
+        }
+        .error-message {
+            color: #f44336;
+            font-size: 0.65rem;
+            margin-top: 2px;
+            display: none;
+            font-weight: 600;
+        }
+        .btn {
+            display: inline-block;
+            padding: 10px 20px;
+            background: var(--gold);
+            color: var(--dark-blue);
+            border: none;
+            border-radius: 10px;
+            font-size: 14px;
+            font-weight: 800;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            text-align: center;
+            letter-spacing: 0.5px;
+            text-transform: uppercase;
+            box-shadow: 0 6px 16px rgba(0, 0, 0, 0.4);
+            width: 100%;
+            margin-top: 8px;
+        }
+        .btn:hover {
+            background: #ffd700;
+            transform: translateY(-2px);
+        }
+        .btn-center {
+            display: block;
+            max-width: 300px;
+            margin-left: auto;
+            margin-right: auto;
+        }
+        .text-center {
+            text-align: center;
+        }
+        .mt-16 {
+            margin-top: 12px;
+        }
+        .content-wrapper {
+            padding: 10px 12px;
+            max-width: 100%;
+            margin: 0 auto;
+            width: 100%;
+        }
+        .service-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 8px;
+            margin: 14px auto;
+            max-width: 100%;
+        }
+        .service-card {
+            background: linear-gradient(145deg, #0f2748, #0a1930);
+            border: 2px solid var(--gold);
+            border-radius: 12px;
+            padding: 0 0 8px 0;
+            text-align: center;
+            font-weight: 700;
+            color: var(--light-gold);
+            transition: all 0.3s ease;
+            cursor: default;
+            box-shadow: 0 6px 12px rgba(0, 0, 0, 0.3);
+            animation: float 3s ease-in-out infinite;
+            overflow: hidden;
+            font-size: 0.75rem;
+        }
+        .service-card img {
+            width: 100%;
+            height: 90px;
+            object-fit: cover;
+            margin-bottom: 6px;
+            border-bottom: 2px solid var(--gold);
+        }
+        .service-card:nth-child(even) {
+            animation-delay: 0.5s;
+        }
+        @keyframes float {
+            0% { transform: translateY(0px); }
+            50% { transform: translateY(-6px); }
+            100% { transform: translateY(0px); }
+        }
+        .service-card:hover {
+            transform: translateY(-6px);
+            border-color: #ffd700;
+        }
+        .book-now-card {
+            background: var(--gold);
+            border: 3px solid #ffd700;
+            border-radius: 12px;
+            padding: 0 0 8px 0;
+            text-align: center;
+            font-weight: 800;
+            color: var(--dark-blue);
+            transition: all 0.3s ease;
+            cursor: pointer;
+            box-shadow: 0 8px 16px rgba(212, 175, 55, 0.5);
+            animation: glow 2s ease-in-out infinite;
+            overflow: hidden;
+            font-size: 0.8rem;
+        }
+        .book-now-card .book-now-content {
+            padding: 30px 10px 10px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            min-height: 90px;
+            background: var(--gold);
+        }
+        .book-now-card i {
+            font-size: 1.8rem;
+            color: var(--dark-blue);
+            margin-bottom: 4px;
+        }
+        @keyframes glow {
+            0% { box-shadow: 0 6px 15px rgba(212, 175, 55, 0.5); }
+            50% { box-shadow: 0 6px 30px rgba(255, 215, 0, 0.8); }
+            100% { box-shadow: 0 6px 15px rgba(212, 175, 55, 0.5); }
+        }
+        .selection-list {
+            max-width: 100%;
+            margin: 0 auto;
+        }
+        .selection-item {
+            background: rgba(255, 255, 255, 0.04);
+            border: 2px solid var(--gold);
+            border-radius: 12px;
+            padding: 10px 14px;
+            margin: 8px 0;
+            font-weight: 700;
+            color: var(--light-gold);
+            cursor: pointer;
+            transition: all 0.25s;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-size: 0.85rem;
+        }
+        .selection-item:hover {
+            background: rgba(212, 175, 55, 0.15);
+            border-color: #ffd700;
+        }
+        .selected-highlight {
+            border: 2px solid #ffd700 !important;
+            background: rgba(212, 175, 55, 0.3) !important;
+            color: #fff !important;
+            font-weight: 800;
+            box-shadow: 0 0 16px rgba(212, 175, 55, 0.3);
+        }
+        .add-icon {
+            background: var(--gold);
+            color: var(--dark-blue);
+            width: 26px;
+            height: 26px;
+            border-radius: 50%;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 0.9rem;
+            margin-left: 8px;
+            cursor: pointer;
+            transition: 0.3s;
+            font-weight: 800;
+        }
+        .add-icon:hover {
+            background: #ffd700;
+            transform: scale(1.2);
+        }
+        .unavailable-time {
+            opacity: 0.5;
+            cursor: not-allowed;
+            pointer-events: none;
+            text-decoration: line-through;
+            border-color: #f44336 !important;
+        }
+        .time-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 8px;
+            margin: 14px auto;
+            max-width: 100%;
+        }
+        .time-slot {
+            background: rgba(255, 255, 255, 0.05);
+            border: 2px solid var(--gold);
+            padding: 10px 8px;
+            border-radius: 18px;
+            font-weight: 700;
+            cursor: pointer;
+            transition: all 0.2s;
+            color: var(--light-gold);
+            text-align: center;
+            font-size: 0.8rem;
+        }
+        .time-slot:hover {
+            background: rgba(212, 175, 55, 0.2);
+        }
+        .time-slot.selected-highlight {
+            background: var(--gold);
+            color: var(--dark-blue);
+            border-color: var(--gold);
+        }
+        .summary-box {
+            background: rgba(212, 175, 55, 0.1);
+            border-left: 4px solid var(--gold);
+            border-radius: 12px;
+            padding: 12px;
+            margin: 12px auto;
+            font-weight: 700;
+            color: var(--light-gold);
+            font-size: 0.8rem;
+            text-align: left;
+            max-width: 100%;
+        }
+        .confirmation-box {
+            background: rgba(212, 175, 55, 0.1);
+            border: 2px solid var(--gold);
+            border-radius: 14px;
+            padding: 16px;
+            margin: 14px auto;
+            font-weight: 700;
+            color: var(--light-gold);
+            font-size: 0.9rem;
+            text-align: left;
+            max-width: 100%;
+            line-height: 1.8;
+        }
+        .confirmation-box p {
+            margin: 6px 0;
+        }
+        .confirmation-box ul {
+            list-style: none;
+            padding-left: 14px;
+            font-size: 0.85rem;
+        }
+        .confirmation-box ul li::before {
+            content: '✂️ ';
+        }
+        .booking-card {
+            background: linear-gradient(145deg, #0f2748, #0a1930);
+            border: 2px solid var(--gold);
+            border-radius: 14px;
+            padding: 14px;
+            margin: 10px 0;
+            transition: all 0.3s;
+            max-width: 100%;
+            font-size: 0.85rem;
+            line-height: 1.6;
+        }
+        .home-extra {
+            display: flex;
+            gap: 8px;
+            margin: 14px auto;
+            flex-wrap: wrap;
+            justify-content: center;
+            max-width: 100%;
+        }
+        .info-badge {
+            background: rgba(212, 175, 55, 0.12);
+            border: 1px solid var(--gold);
+            border-radius: 18px;
+            padding: 8px 12px;
+            font-weight: 700;
+            color: var(--light-gold);
+            font-size: 0.7rem;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            transition: all 0.3s;
+        }
+        .notification {
+            position: fixed;
+            top: 20px;
+            right: 10px;
+            left: 10px;
+            padding: 12px 16px;
+            background: var(--gold);
+            color: var(--dark-blue);
+            border-radius: 10px;
+            box-shadow: 0 6px 20px rgba(0, 0, 0, 0.5);
+            display: none;
+            z-index: 2000;
+            font-size: 13px;
+            font-weight: 700;
+            text-align: center;
+            animation: slideInRight 0.3s ease;
+        }
+        @keyframes slideInRight {
+            from { transform: translateY(-20px); opacity: 0; }
+            to { transform: translateY(0); opacity: 1; }
+        }
+        .profile-modal {
+            position: fixed;
+            top: 60px;
+            right: 10px;
+            background: linear-gradient(145deg, #0f2748, #0a1930);
+            border: 2px solid var(--gold);
+            border-radius: 14px;
+            padding: 14px;
+            max-width: 250px;
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.5);
+            display: none;
+            z-index: 3000;
+            animation: fadeIn 0.3s ease;
+            text-align: center;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(-8px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .map-container {
+            width: 100%;
+            height: 200px;
+            border-radius: 10px;
+            border: 2px solid var(--gold);
+            margin: 8px 0;
+            overflow: hidden;
+            z-index: 1;
+        }
+        .map-search-wrapper {
+            position: relative;
+            margin-bottom: 8px;
+        }
+        .map-search-wrapper .form-control {
+            padding-right: 40px;
+        }
+        .map-search-btn {
+            position: absolute;
+            right: 6px;
+            top: 50%;
+            transform: translateY(-50%);
+            background: var(--gold);
+            color: var(--dark-blue);
+            border: none;
+            border-radius: 50%;
+            width: 28px;
+            height: 28px;
+            cursor: pointer;
+            font-size: 0.8rem;
+            transition: 0.3s;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .selected-location-display {
+            background: rgba(212, 175, 55, 0.1);
+            border: 1px solid var(--gold);
+            border-radius: 8px;
+            padding: 8px 10px;
+            margin-top: 6px;
+            font-weight: 600;
+            color: var(--light-gold);
+            font-size: 0.7rem;
+            text-align: center;
+        }
+        .search-results-list {
+            max-height: 120px;
+            overflow-y: auto;
+            margin-top: 2px;
+            border-radius: 6px;
+        }
+        .search-result-item {
+            padding: 6px 10px;
+            cursor: pointer;
+            background: rgba(255,255,255,0.05);
+            border-bottom: 1px solid rgba(212,175,55,0.2);
+            font-size: 0.7rem;
+            color: var(--light-gold);
+            transition: 0.2s;
+        }
+        .search-result-item:hover {
+            background: rgba(212,175,55,0.2);
+        }
+        .distance-warning {
+            background: rgba(244, 67, 54, 0.2);
+            border: 1px solid #f44336;
+            color: #f44336;
+            padding: 6px 10px;
+            border-radius: 8px;
+            margin-top: 6px;
+            font-weight: 700;
+            font-size: 0.7rem;
+            text-align: center;
+            display: none;
+        }
+        .distance-ok {
+            background: rgba(76, 175, 80, 0.2);
+            border: 1px solid #4caf50;
+            color: #4caf50;
+            padding: 6px 10px;
+            border-radius: 8px;
+            margin-top: 6px;
+            font-weight: 700;
+            font-size: 0.7rem;
+            text-align: center;
+            display: none;
+        }
+        .booking-note {
+            text-align: center;
+            color: var(--light-gold);
+            font-size: 0.7rem;
+            margin-top: 4px;
+            opacity: 0.8;
+        }
+    </style>
+</head>
+<body>
+    <header class="app-header">
+        <div class="logo-area">
+            <i class="fas fa-cut"></i>
+            <h1>SUPER SALON</h1>
+        </div>
+        <div class="header-right" id="headerRight">
+            <div class="nav-icons" id="navIcons" style="display: none;">
+                <div class="nav-icon-item" id="profileIcon">
+                    <i class="fas fa-user-circle"></i>
+                    <span>PROFILE</span>
+                </div>
+                <div class="nav-icon-item" id="myBookingsIcon">
+                    <i class="fas fa-book-open"></i>
+                    <span>BOOKINGS</span>
+                </div>
+                <div class="nav-icon-item" id="logoutIcon">
+                    <i class="fas fa-sign-out-alt"></i>
+                    <span>LOGOUT</span>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <div class="pages-container" id="pagesContainer">
+        <div id="loginPage" class="page active">
+            <div class="content-wrapper">
+                <div class="card" style="margin-top: 30px;">
+                    <h2 class="card-title">LOGIN</h2>
+                    <form id="loginForm">
+                        <div class="form-group"><label for="loginUsername">USERNAME</label><input type="text" id="loginUsername" class="form-control" required></div>
+                        <div class="form-group"><label for="loginPassword">PASSWORD</label><div class="password-wrapper"><input type="password" id="loginPassword" class="form-control" required><i class="fas fa-eye eye-icon" id="loginEyeIcon"></i></div></div>
+                        <button type="submit" class="btn">LOGIN</button>
+                    </form>
+                    <p class="text-center mt-16" style="color: var(--light-gold); font-size: 0.8rem;">NEW USER? <span id="goToSignin" style="color: #ffd700; font-weight: 800; cursor: pointer; text-decoration: underline;">CREATE ACCOUNT</span></p>
+                </div>
+            </div>
+        </div>
+
+        <div id="signinPage" class="page">
+            <div class="content-wrapper" style="display: flex; justify-content: center; align-items: center; min-height: 80vh;">
+                <div style="width: 100%; max-width: 100%;">
+                    <div class="back-arrow" id="backToLogin"><i class="fas fa-arrow-left"></i> Back</div>
+                    <div class="card" style="margin: 6px auto;">
+                        <h2 class="card-title">CREATE ACCOUNT</h2>
+                        <form id="signupForm">
+                            <div class="form-group"><label for="signUser">USERNAME</label><input type="text" id="signUser" class="form-control" required></div>
+                            <div class="form-group">
+                                <label for="signPhone">PHONE NUMBER</label>
+                                <input type="tel" id="signPhone" class="form-control" maxlength="10" required>
+                                <div class="error-message" id="phoneError">Phone must be exactly 10 digits</div>
+                            </div>
+                            <div class="form-group">
+                                <label for="signPass">PASSWORD</label>
+                                <div class="password-wrapper">
+                                    <input type="password" id="signPass" class="form-control" minlength="8" required>
+                                    <i class="fas fa-eye eye-icon" id="signPassEye"></i>
+                                </div>
+                                <div class="error-message" id="passwordError">Password min 8 characters</div>
+                            </div>
+                            <button type="submit" class="btn">SIGN IN</button>
+                        </form>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div id="homePage" class="page">
+            <div class="content-wrapper">
+                <h2>Our Services</h2>
+                <p class="page-description">Best salon services at your doorstep</p>
+                <div class="service-grid">
+                    <div class="service-card"><img src="https://t3.ftcdn.net/jpg/01/35/35/32/360_F_135353252_KrrqfRsbhgSggJXwu6APWUaXKhO8jYFu.jpg" alt="Haircut">Haircut</div>
+                    <div class="service-card"><img src="https://images.squarespace-cdn.com/content/v1/5616c8cde4b0bbc1cabb7c79/1719310439273-8L03THRF53T3S0QG3SYW/Mastering+Beard+Shaping+1.jpg" alt="Trim">Beard Trim</div>
+                    <div class="service-card"><img src="https://img.magnific.com/free-photo/mid-section-barber-applying-cream-clients-beard_107420-94760.jpg?semt=ais_hybrid&w=740&q=80" alt="Shave">Shave</div>
+                </div>
+                <div class="service-grid">
+                    <div class="service-card"><img src="https://t3.ftcdn.net/jpg/04/29/56/32/360_F_429563255_AnI9crCdDBFmLB5TcWH4f5cKVDaJIZNJ.jpg" alt="Colour">Hair Colour</div>
+                    <div class="book-now-card" id="bookNowHomeBtn"><div class="book-now-content"><i class="fas fa-calendar-check"></i>BOOK<br>APPOINTMENT</div></div>
+                    <div class="service-card"><img src="https://img.magnific.com/free-photo/profile-view-young-man-getting-moisturizing-facial-treatment-health-spa_662251-2552.jpg?semt=ais_hybrid&w=740&q=80" alt="Facial">Facial</div>
+                </div>
+                <div class="home-extra">
+                    <div class="info-badge"><i class="fas fa-store"></i> 30+ Salons</div>
+                    <div class="info-badge"><i class="fas fa-map-pin"></i> 5+ Locations</div>
+                    <div class="info-badge"><i class="fas fa-clock"></i> 10AM-9PM</div>
+                    <div class="info-badge"><i class="fas fa-users"></i> 10000+ Users</div>
+                </div>
+            </div>
+        </div>
+
+        <div id="locationPage" class="page">
+            <div class="content-wrapper">
+                <div class="back-arrow" id="backFromLocation"><i class="fas fa-arrow-left"></i> Back</div>
+                <h2>Select Location</h2>
+                <p class="page-description">Service within 5km radius of salon</p>
+                <div class="selection-list" id="locationList">
+                    <div class="selection-item" data-loc="Anna Nagar">📍 Anna Nagar</div>
+                    <div class="selection-item" data-loc="Velachery">📍 Velachery</div>
+                    <div class="selection-item" data-loc="Adyar">📍 Adyar</div>
+                    <div class="selection-item" data-loc="T Nagar">📍 T Nagar</div>
+                    <div class="selection-item" data-loc="Poonamalle">📍 Poonamalle</div>
+                </div>
+                <div style="text-align: center; margin-top: 14px;"><button class="btn btn-center" id="proceedToAddress">NEXT: ADDRESS</button></div>
+            </div>
+        </div>
+
+        <div id="addressPage" class="page">
+            <div class="content-wrapper">
+                <div class="back-arrow" id="backFromAddress"><i class="fas fa-arrow-left"></i> Back</div>
+                <h2>Address Details</h2>
+                <p class="page-description" id="addressPageDesc">Enter address or select on map</p>
+                <div class="card card-wide">
+                    <div class="form-group"><label for="addressInput">FULL ADDRESS</label><input type="text" id="addressInput" class="form-control" placeholder="Enter address" required></div>
+                    <div class="form-group"><label for="landmarkInput">LANDMARK</label><input type="text" id="landmarkInput" class="form-control" placeholder="Nearby landmark" required></div>
+                    <div class="form-group"><label>📍 SELECT ON MAP</label>
+                        <div class="map-search-wrapper"><input type="text" id="mapSearchInput" class="form-control" placeholder="Search location"><button class="map-search-btn" id="mapSearchBtn"><i class="fas fa-search"></i></button></div>
+                        <div class="search-results-list" id="searchResultsList"></div>
+                        <div class="map-container" id="addressMap"></div>
+                        <div class="selected-location-display" id="selectedLocationDisplay"><i class="fas fa-map-marker-alt"></i> Click map or search</div>
+                        <div class="distance-warning" id="distanceWarning"><i class="fas fa-exclamation-triangle"></i> Too far! Within 5km only.</div>
+                        <div class="distance-ok" id="distanceOk"><i class="fas fa-check-circle"></i> Within 5km area!</div>
+                    </div>
+                    <button class="btn" id="proceedToDateTime">NEXT: DATE & TIME</button>
+                </div>
+            </div>
+        </div>
+
+        <div id="dateTimePage" class="page">
+            <div class="content-wrapper">
+                <div class="back-arrow" id="backFromDateTime"><i class="fas fa-arrow-left"></i> Back</div>
+                <h2>Select Date & Time</h2>
+                <p class="page-description">Choose date and time slot</p>
+                <div class="card">
+                    <div class="form-group"><label for="bookingDate">SELECT DATE</label><input type="date" id="bookingDate" class="form-control" required></div>
+                    <p class="booking-note"><i class="fas fa-info-circle"></i> Booking available for next 3 days</p>
+                </div>
+                <h3 style="text-align:center; color:var(--light-gold); margin-top:10px; font-size:1rem;">Time Slots</h3>
+                <div class="time-grid" id="timeSlotsContainer"></div>
+                <div style="text-align: center; margin-top: 14px;"><button class="btn btn-center" id="proceedToSalon">NEXT: SALON</button></div>
+            </div>
+        </div>
+
+        <div id="salonPage" class="page">
+            <div class="content-wrapper">
+                <div class="back-arrow" id="backFromSalon"><i class="fas fa-arrow-left"></i> Back</div>
+                <h2>Select Salon</h2>
+                <p class="page-description" id="salonAvailabilityNote"></p>
+                <div class="selection-list" id="salonList"></div>
+            </div>
+        </div>
+
+        <div id="servicePage" class="page">
+            <div class="content-wrapper">
+                <div class="back-arrow" id="backFromService"><i class="fas fa-arrow-left"></i> Back</div>
+                <h2 id="selectedSalonTitle">Services</h2>
+                <p class="page-description">Choose services & pricing</p>
+                <div class="selection-list" id="servicesContainer"></div>
+                <div class="summary-box" id="bookingSummary"><strong>📋 Summary</strong><div id="summaryContent" style="margin-top:6px;"></div></div>
+                <div class="summary-box" id="totalDisplay"><strong>Total: ₹0</strong></div>
+                <div style="text-align: center;"><button class="btn btn-center" id="confirmBookingBtn">✅ CONFIRM</button></div>
+            </div>
+        </div>
+
+        <div id="confirmationPage" class="page">
+            <div class="content-wrapper">
+                <div class="back-arrow" id="backFromConfirm"><i class="fas fa-arrow-left"></i> Home</div>
+                <h2>🎉 Confirmed!</h2>
+                <p class="page-description">Appointment scheduled</p>
+                <div id="bookingDetails" class="confirmation-box"></div>
+            </div>
+        </div>
+
+        <div id="myBookingsPage" class="page">
+            <div class="content-wrapper">
+                <div class="back-arrow" id="backFromMyBookings"><i class="fas fa-arrow-left"></i> Back</div>
+                <h2>My Bookings</h2>
+                <p class="page-description">View & review appointments</p>
+                <div id="bookingsList"></div>
+            </div>
+        </div>
+    </div>
+
+    <div class="profile-modal" id="profileModal">
+        <h2 class="card-title" style="font-size:16px;">👤 Profile</h2>
+        <div id="profileInfo" style="color: var(--light-gold); font-size: 0.85rem; line-height: 2;"></div>
+        <button class="btn" id="closeProfileModal" style="margin-top: 10px;">CLOSE</button>
+    </div>
+    <div class="notification" id="notification"></div>
+
+    <script>
+        (function() {
+            const state = {
+                currentUser: null,
+                users: JSON.parse(localStorage.getItem('salonUsers')) || [],
+                bookings: JSON.parse(localStorage.getItem('salonBookings')) || [],
+                selectedLocation: '',
+                address: '',
+                landmark: '',
+                mapLat: null,
+                mapLng: null,
+                selectedDate: '',
+                selectedTime: '',
+                selectedSalon: '',
+                selectedServices: [],
+                currentSalonData: null,
+                currentBarber: 'Karthik',
+                mapInstance: null,
+                mapMarker: null,
+                locationCoords: {
+                    'Anna Nagar': { lat: 13.0850, lng: 80.2101 },
+                    'Velachery': { lat: 12.9815, lng: 80.2180 },
+                    'Adyar': { lat: 13.0012, lng: 80.2565 },
+                    'T Nagar': { lat: 13.0418, lng: 80.2341 },
+                    'Poonamalle': { lat: 13.0488, lng: 80.1096 }
+                },
+                MAX_DISTANCE_KM: 5,
+                MAX_BOOKING_DAYS: 3
+            };
+
+            const locationSalons = {
+                'Anna Nagar': [
+                    { name: 'Naturals Salon', haircut:250, trim:150, shave:150, colour:'250', facial:'500-1000' },
+                    { name: 'Green Trends Salon', haircut:250, trim:100, shave:100, colour:'300', facial:'700-1200' },
+                    { name: 'Cheap & Best Salon', haircut:200, trim:100, shave:100, colour:'200-500', facial:'300-1000' },
+                    { name: 'Toni & Guy Salon', haircut:350, trim:200, shave:150, colour:'400', facial:'700-1200' },
+                    { name: 'Elite Cuts', haircut:220, trim:120, shave:110, colour:'280', facial:'550-1050' },
+                    { name: 'Royal Trimmers', haircut:280, trim:160, shave:140, colour:'320', facial:'650-1150' }
+                ],
+                'Velachery': [
+                    { name: 'Naturals Salon', haircut:250, trim:150, shave:150, colour:'250', facial:'500-1000' },
+                    { name: 'Green Trends Salon', haircut:250, trim:100, shave:100, colour:'300', facial:'700-1200' },
+                    { name: 'Style Masters', haircut:200, trim:100, shave:100, colour:'200-500', facial:'300-1000' },
+                    { name: 'Toni & Guy Salon', haircut:350, trim:200, shave:150, colour:'400', facial:'700-1200' },
+                    { name: 'Velachery Styles', haircut:190, trim:90, shave:90, colour:'220', facial:'450-950' },
+                    { name: 'Classic Touch', haircut:300, trim:180, shave:160, colour:'350', facial:'750-1250' }
+                ],
+                'Adyar': [
+                    { name: 'Naturals Salon', haircut:250, trim:150, shave:150, colour:'250', facial:'500-1000' },
+                    { name: 'Adyar Beauty Hub', haircut:240, trim:110, shave:110, colour:'290', facial:'680-1180' },
+                    { name: 'Cheap & Best Salon', haircut:200, trim:100, shave:100, colour:'200-500', facial:'300-1000' },
+                    { name: 'Toni & Guy Salon', haircut:350, trim:200, shave:150, colour:'400', facial:'700-1200' },
+                    { name: 'Sea Breeze Salon', haircut:210, trim:105, shave:105, colour:'260', facial:'520-1020' },
+                    { name: 'Golden Scissors', haircut:270, trim:155, shave:135, colour:'310', facial:'620-1120' }
+                ],
+                'T Nagar': [
+                    { name: 'Naturals Salon', haircut:250, trim:150, shave:150, colour:'250', facial:'500-1000' },
+                    { name: 'Green Trends Salon', haircut:250, trim:100, shave:100, colour:'300', facial:'700-1200' },
+                    { name: 'T Nagar Cuts', haircut:200, trim:100, shave:100, colour:'200-500', facial:'300-1000' },
+                    { name: 'Toni & Guy Salon', haircut:350, trim:200, shave:150, colour:'400', facial:'700-1200' },
+                    { name: 'Metro Styles', haircut:230, trim:130, shave:120, colour:'270', facial:'570-1070' },
+                    { name: 'Prime Trimmers', haircut:290, trim:170, shave:145, colour:'330', facial:'670-1170' }
+                ],
+                'Poonamalle': [
+                    { name: 'Naturals Salon', haircut:250, trim:150, shave:150, colour:'250', facial:'500-1000' },
+                    { name: 'Green Trends Salon', haircut:250, trim:100, shave:100, colour:'300', facial:'700-1200' },
+                    { name: 'Cheap & Best Salon', haircut:200, trim:100, shave:100, colour:'200-500', facial:'300-1000' },
+                    { name: 'Poonamalle Pro', haircut:340, trim:190, shave:140, colour:'390', facial:'690-1190' },
+                    { name: 'Highway Styles', haircut:180, trim:80, shave:80, colour:'210', facial:'440-940' },
+                    { name: 'Sunrise Salon', haircut:260, trim:140, shave:130, colour:'290', facial:'590-1090' }
+                ]
+            };
+
+            const barberNames = [
+                ['Karthik', 'Murugan', 'Arun', 'Saravanan', 'Dinesh', 'Vijay'],
+                ['Rajesh', 'Senthil', 'Manoj', 'Prakash', 'Ganesh', 'Ramesh'],
+                ['Ashok', 'Bala', 'Deepak', 'Hari', 'Kumar', 'Mani'],
+                ['Selvam', 'Suresh', 'Venkat', 'Yogesh', 'Dhanush', 'Ravi'],
+                ['Aravind', 'Bharath', 'Gokul', 'Jeeva', 'Kannan', 'Logesh']
+            ];
+
+            function getBarberName(location, salonIndex) {
+                const locationIndex = Object.keys(locationSalons).indexOf(location);
+                const names = barberNames[locationIndex] || barberNames[0];
+                return names[salonIndex % names.length];
+            }
+
+            function isSalonAvailableAtTime(salonName, location, timeStr) {
+                const hashStr = salonName + location + timeStr;
+                let hash = 0;
+                for (let i = 0; i < hashStr.length; i++) {
+                    hash = ((hash << 5) - hash) + hashStr.charCodeAt(i);
+                    hash |= 0;
+                }
+                const randomVal = Math.abs(hash) % 100;
+                if (randomVal < 30) return false;
+                if (salonName === 'Naturals Salon' && timeStr.includes('11')) return false;
+                if (salonName === 'Toni & Guy Salon' && timeStr.includes('2')) return false;
+                if (salonName === 'Green Trends Salon' && timeStr.includes('5')) return false;
+                if (salonName === 'Cheap & Best Salon' && timeStr.includes('7')) return false;
+                return true;
+            }
+
+            function calculateDistance(lat1, lng1, lat2, lng2) {
+                const R = 6371;
+                const dLat = (lat2 - lat1) * Math.PI / 180;
+                const dLng = (lng2 - lng1) * Math.PI / 180;
+                const a = Math.sin(dLat/2) * Math.sin(dLat/2) + Math.cos(lat1 * Math.PI/180) * Math.cos(lat2 * Math.PI/180) * Math.sin(dLng/2) * Math.sin(dLng/2);
+                const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1-a));
+                return R * c;
+            }
+
+            function checkDistance(lat, lng) {
+                if (!state.selectedLocation || !state.locationCoords[state.selectedLocation]) return true;
+                const salonCoords = state.locationCoords[state.selectedLocation];
+                const distance = calculateDistance(salonCoords.lat, salonCoords.lng, lat, lng);
+                const distanceWarning = document.getElementById('distanceWarning');
+                const distanceOk = document.getElementById('distanceOk');
+                if (distance > state.MAX_DISTANCE_KM) {
+                    distanceWarning.style.display = 'block';
+                    distanceOk.style.display = 'none';
+                    return false;
+                } else {
+                    distanceWarning.style.display = 'none';
+                    distanceOk.style.display = 'block';
+                    return true;
+                }
+            }
+
+            function getDateRange() {
+                const today = new Date();
+                const dates = [];
+                for (let i = 0; i < state.MAX_BOOKING_DAYS; i++) {
+                    const d = new Date(today);
+                    d.setDate(today.getDate() + i);
+                    dates.push(d);
+                }
+                return dates;
+            }
+
+            function formatDate(date) {
+                return `${date.getFullYear()}-${String(date.getMonth()+1).padStart(2,'0')}-${String(date.getDate()).padStart(2,'0')}`;
+            }
+
+            const pages = {
+                login: document.getElementById('loginPage'),
+                signin: document.getElementById('signinPage'),
+                home: document.getElementById('homePage'),
+                location: document.getElementById('locationPage'),
+                address: document.getElementById('addressPage'),
+                dateTime: document.getElementById('dateTimePage'),
+                salon: document.getElementById('salonPage'),
+                service: document.getElementById('servicePage'),
+                confirmation: document.getElementById('confirmationPage'),
+                myBookings: document.getElementById('myBookingsPage'),
+            };
+            const navIcons = document.getElementById('navIcons');
+            const notification = document.getElementById('notification');
+            const profileModal = document.getElementById('profileModal');
+
+            function showPage(pageId) {
+                Object.values(pages).forEach(p => p.classList.remove('active'));
+                const pageEl = document.getElementById(pageId);
+                pageEl.classList.add('active');
+                if (pageId === 'addressPage') setTimeout(() => initMap(), 300);
+            }
+
+            function showNotification(msg, isError = false) {
+                notification.textContent = msg;
+                notification.style.background = isError ? '#f44336' : '#d4af37';
+                notification.style.color = isError ? 'white' : '#0a1930';
+                notification.style.display = 'block';
+                setTimeout(() => { notification.style.display = 'none'; }, 3000);
+            }
+
+            function updateNav() {
+                navIcons.style.display = state.currentUser ? 'flex' : 'none';
+            }
+
+            function validatePhone(phone) { return /^\d{10}$/.test(phone); }
+            function validatePassword(password) { return password.length >= 8; }
+
+            function initMap() {
+                if (state.mapInstance) { state.mapInstance.invalidateSize(); return; }
+                const salonCoords = state.locationCoords[state.selectedLocation] || { lat: 13.0827, lng: 80.2707 };
+                const defaultLat = state.mapLat || salonCoords.lat;
+                const defaultLng = state.mapLng || salonCoords.lng;
+                state.mapInstance = L.map('addressMap').setView([defaultLat, defaultLng], 14);
+                L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { attribution: '&copy; OpenStreetMap', maxZoom: 19 }).addTo(state.mapInstance);
+                if (state.selectedLocation && state.locationCoords[state.selectedLocation]) {
+                    const sc = state.locationCoords[state.selectedLocation];
+                    L.circle([sc.lat, sc.lng], { radius: state.MAX_DISTANCE_KM * 1000, color: '#d4af37', fillColor: '#d4af37', fillOpacity: 0.1, weight: 2 }).addTo(state.mapInstance);
+                }
+                if (state.mapLat && state.mapLng) {
+                    state.mapMarker = L.marker([state.mapLat, state.mapLng]).addTo(state.mapInstance);
+                    state.mapMarker.bindPopup('Selected').openPopup();
+                }
+                state.mapInstance.on('click', function(e) { setMapLocation(e.latlng.lat, e.latlng.lng); });
+            }
+
+            function setMapLocation(lat, lng) {
+                state.mapLat = lat; state.mapLng = lng;
+                if (state.mapMarker) state.mapInstance.removeLayer(state.mapMarker);
+                state.mapMarker = L.marker([lat, lng]).addTo(state.mapInstance);
+                state.mapMarker.bindPopup('Selected').openPopup();
+                checkDistance(lat, lng);
+                fetch(`https://nominatim.openstreetmap.org/reverse?format=json&lat=${lat}&lon=${lng}`)
+                    .then(r => r.json()).then(data => {
+                        document.getElementById('selectedLocationDisplay').innerHTML = `<i class="fas fa-map-marker-alt"></i> ${data.display_name || `${lat.toFixed(4)}, ${lng.toFixed(4)}`}`;
+                        document.getElementById('addressInput').value = data.display_name || '';
+                    }).catch(() => {});
+            }
+
+            function searchMapLocation(query) {
+                const resultsList = document.getElementById('searchResultsList');
+                resultsList.innerHTML = '<div class="search-result-item">Searching...</div>';
+                fetch(`https://nominatim.openstreetmap.org/search?format=json&q=${encodeURIComponent(query)}&addressdetails=1&limit=5`)
+                    .then(r => r.json()).then(data => {
+                        resultsList.innerHTML = '';
+                        if (data.length === 0) { resultsList.innerHTML = '<div class="search-result-item">No results</div>'; return; }
+                        data.forEach((item) => {
+                            const div = document.createElement('div');
+                            div.className = 'search-result-item';
+                            div.innerHTML = `📍 ${item.display_name.split(',')[0]}`;
+                            div.addEventListener('click', () => {
+                                const lat = parseFloat(item.lat), lng = parseFloat(item.lon);
+                                state.mapInstance.setView([lat, lng], 16);
+                                setMapLocation(lat, lng);
+                                resultsList.innerHTML = '';
+                            });
+                            resultsList.appendChild(div);
+                        });
+                    }).catch(() => { resultsList.innerHTML = '<div class="search-result-item">Search failed</div>'; });
+            }
+
+            document.getElementById('loginEyeIcon').addEventListener('click', function() {
+                const inp = document.getElementById('loginPassword');
+                inp.type = inp.type === 'password' ? 'text' : 'password';
+                this.classList.toggle('fa-eye-slash');
+            });
+            document.getElementById('signPassEye').addEventListener('click', function() {
+                const inp = document.getElementById('signPass');
+                inp.type = inp.type === 'password' ? 'text' : 'password';
+                this.classList.toggle('fa-eye-slash');
+            });
+            document.getElementById('profileIcon').addEventListener('click', () => {
+                if (state.currentUser) {
+                    document.getElementById('profileInfo').innerHTML = `<strong>Username:</strong> ${state.currentUser.username}<br><strong>Phone:</strong> ${state.currentUser.phone}`;
+                    profileModal.style.display = 'block';
+                }
+            });
+            document.getElementById('closeProfileModal').addEventListener('click', () => profileModal.style.display = 'none');
+
+            document.getElementById('loginForm').addEventListener('submit', function(e) {
+                e.preventDefault();
+                const u = document.getElementById('loginUsername').value.trim();
+                const p = document.getElementById('loginPassword').value.trim();
+                const found = state.users.find(user => user.username === u && user.password === p);
+                if (found) { state.currentUser = found; updateNav(); showNotification('Login successful!'); showPage('homePage'); }
+                else showNotification('Invalid credentials', true);
+            });
+            document.getElementById('goToSignin').addEventListener('click', () => showPage('signinPage'));
+            document.getElementById('backToLogin').addEventListener('click', () => showPage('loginPage'));
+
+            document.getElementById('signPhone').addEventListener('input', function() {
+                const phone = this.value;
+                const phoneError = document.getElementById('phoneError');
+                if (phone.length > 0 && !validatePhone(phone)) { this.classList.add('error'); phoneError.style.display = 'block'; }
+                else { this.classList.remove('error'); phoneError.style.display = 'none'; }
+            });
+            document.getElementById('signPass').addEventListener('input', function() {
+                const password = this.value;
+                const passwordError = document.getElementById('passwordError');
+                if (password.length > 0 && !validatePassword(password)) { this.classList.add('error'); passwordError.style.display = 'block'; }
+                else { this.classList.remove('error'); passwordError.style.display = 'none'; }
+            });
+
+            document.getElementById('signupForm').addEventListener('submit', function(e) {
+                e.preventDefault();
+                const username = document.getElementById('signUser').value.trim();
+                const phone = document.getElementById('signPhone').value.trim();
+                const password = document.getElementById('signPass').value.trim();
+                if (!username || !phone || !password) return showNotification('Fill all fields', true);
+                if (!validatePhone(phone)) return showNotification('Phone must be 10 digits', true);
+                if (!validatePassword(password)) return showNotification('Password min 8 chars', true);
+                if (state.users.find(u => u.username === username)) return showNotification('Username exists', true);
+                const newUser = { username, phone, password };
+                state.users.push(newUser);
+                localStorage.setItem('salonUsers', JSON.stringify(state.users));
+                state.currentUser = newUser;
+                updateNav();
+                showNotification('Account created!');
+                showPage('homePage');
+            });
+            document.getElementById('myBookingsIcon').addEventListener('click', () => { renderMyBookings(); showPage('myBookingsPage'); });
+            document.getElementById('logoutIcon').addEventListener('click', () => { state.currentUser = null; updateNav(); showPage('loginPage'); showNotification('Logged out'); });
+            document.getElementById('bookNowHomeBtn').addEventListener('click', () => showPage('locationPage'));
+            document.getElementById('backFromLocation').addEventListener('click', () => showPage('homePage'));
+
+            document.querySelectorAll('#locationList .selection-item').forEach(item => {
+                item.addEventListener('click', function() {
+                    document.querySelectorAll('#locationList .selection-item').forEach(el => el.classList.remove('selected-highlight'));
+                    this.classList.add('selected-highlight');
+                    state.selectedLocation = this.dataset.loc;
+                    state.mapLat = null; state.mapLng = null;
+                    if (state.mapInstance) { state.mapInstance.remove(); state.mapInstance = null; state.mapMarker = null; }
+                });
+            });
+            document.getElementById('proceedToAddress').addEventListener('click', () => {
+                if (!state.selectedLocation) return showNotification('Select a location', true);
+                showPage('addressPage');
+            });
+            document.getElementById('backFromAddress').addEventListener('click', () => showPage('locationPage'));
+            document.getElementById('mapSearchBtn').addEventListener('click', () => {
+                const q = document.getElementById('mapSearchInput').value.trim();
+                if (q) searchMapLocation(q);
+            });
+            document.getElementById('mapSearchInput').addEventListener('keypress', function(e) {
+                if (e.key === 'Enter') { const q = this.value.trim(); if (q) searchMapLocation(q); }
+            });
+            document.getElementById('proceedToDateTime').addEventListener('click', () => {
+                state.address = document.getElementById('addressInput').value.trim();
+                state.landmark = document.getElementById('landmarkInput').value.trim();
+                if (!state.address || !state.landmark) return showNotification('Enter address and landmark', true);
+                if (state.mapLat && state.mapLng && state.selectedLocation) {
+                    if (!checkDistance(state.mapLat, state.mapLng)) return showNotification(`Within 5km only`, true);
+                }
+                setupDatePicker(); showPage('dateTimePage');
+            });
+
+            function setupDatePicker() {
+                const di = document.getElementById('bookingDate');
+                const dates = getDateRange();
+                di.min = formatDate(dates[0]);
+                di.max = formatDate(dates[dates.length - 1]);
+                di.value = ''; state.selectedDate = ''; state.selectedTime = ''; renderTimeSlots();
+            }
+            function renderTimeSlots() {
+                const c = document.getElementById('timeSlotsContainer'); c.innerHTML = '';
+                const di = document.getElementById('bookingDate'); const sd = di.value;
+                if (!sd) { c.innerHTML = '<p style="text-align:center;color:var(--light-gold);font-size:0.8rem;">Select date first</p>'; return; }
+                const today = new Date(); const sdo = new Date(sd+'T00:00:00');
+                const isToday = sdo.toDateString() === today.toDateString(); const ch = today.getHours();
+                for (let h=10; h<=21; h++) {
+                    const dh = h>12?h-12:h; const ap = h>=12?'PM':'AM'; const ts = `${dh}${ap}`;
+                    const div = document.createElement('div'); div.className = 'time-slot'; div.textContent = ts;
+                    if (isToday && h<=ch) { div.classList.add('unavailable-time'); div.textContent += '(Past)'; }
+                    else div.addEventListener('click', function() {
+                        document.querySelectorAll('.time-slot').forEach(t=>t.classList.remove('selected-highlight'));
+                        this.classList.add('selected-highlight'); state.selectedTime = `${dh} ${ap}`; state.selectedDate = sd;
+                    });
+                    c.appendChild(div);
+                }
+            }
+            document.getElementById('bookingDate').addEventListener('change', function() { state.selectedTime=''; renderTimeSlots(); });
+            document.getElementById('backFromDateTime').addEventListener('click', () => showPage('addressPage'));
+            document.getElementById('proceedToSalon').addEventListener('click', () => {
+                if (!state.selectedDate || !state.selectedTime) return showNotification('Select date and time', true);
+                renderSalons(); showPage('salonPage');
+            });
+            function renderSalons() {
+                const list = document.getElementById('salonList'), note = document.getElementById('salonAvailabilityNote');
+                list.innerHTML = ''; const sfl = locationSalons[state.selectedLocation] || locationSalons['Anna Nagar'];
+                let ac = 0;
+                sfl.forEach((s, i) => {
+                    const av = isSalonAvailableAtTime(s.name, state.selectedLocation, state.selectedTime);
+                    if (av) ac++;
+                    const div = document.createElement('div'); div.className = 'selection-item';
+                    if (!av) { div.classList.add('unavailable-time'); div.innerHTML = `${s.name} <span style="color:#f44336;font-size:0.7rem;">(N/A)</span>`; }
+                    else { div.innerHTML = s.name; div.addEventListener('click', () => { state.selectedSalon = s.name; state.currentBarber = getBarberName(state.selectedLocation, i); renderServices(s); showPage('servicePage'); }); }
+                    list.appendChild(div);
+                });
+                note.textContent = ac>0 ? `${ac} salon(s) available` : 'No salons available';
+            }
+            document.getElementById('backFromSalon').addEventListener('click', () => showPage('dateTimePage'));
+            function renderServices(salon) {
+                document.getElementById('selectedSalonTitle').textContent = salon.name;
+                const c = document.getElementById('servicesContainer'); c.innerHTML = ''; state.selectedServices = [];
+                [{n:'Haircut',p:salon.haircut},{n:'Beard Trim',p:salon.trim},{n:'Shave',p:salon.shave},{n:'Hair Colour',p:salon.colour},{n:'Facial',p:salon.facial}].forEach(svc => {
+                    const div = document.createElement('div'); div.className = 'selection-item';
+                    div.innerHTML = `<span>${svc.n}</span><span>₹${svc.p} <span class="add-icon"><i class="fas fa-plus"></i></span></span>`;
+                    div.addEventListener('click', function(e) {
+                        if (e.target.closest('.add-icon')) return;
+                        this.classList.toggle('selected-highlight');
+                        if (this.classList.contains('selected-highlight')) state.selectedServices.push({name:svc.n, price:svc.p});
+                        else state.selectedServices = state.selectedServices.filter(s=>s.name!==svc.n);
+                        updateTotal(); updateSummary();
+                    });
+                    div.querySelector('.add-icon').addEventListener('click', function(e) {
+                        e.stopPropagation(); div.classList.add('selected-highlight');
+                        if (!state.selectedServices.find(s=>s.name===svc.n)) state.selectedServices.push({name:svc.n, price:svc.p});
+                        updateTotal(); updateSummary();
+                    });
+                    c.appendChild(div);
+                });
+                updateSummary();
+            }
+            function updateTotal() {
+                let t=0; state.selectedServices.forEach(s=>{ let p=s.price; if(typeof p==='string') p=parseInt(p.split('-')[0])||0; t+=p; });
+                document.getElementById('totalDisplay').innerHTML = `<strong>Total: ₹${t}</strong>`;
+            }
+            function updateSummary() {
+                const sc = document.getElementById('summaryContent'); let h='';
+                if(state.selectedLocation) h+=`<p>📍 ${state.selectedLocation}</p>`;
+                if(state.address) h+=`<p>🏠 ${state.address}</p>`;
+                if(state.selectedDate) h+=`<p>📅 ${state.selectedDate}</p>`;
+                if(state.selectedTime) h+=`<p>⏰ ${state.selectedTime}</p>`;
+                if(state.selectedSalon) h+=`<p>💈 ${state.selectedSalon}</p>`;
+                if(state.selectedServices.length>0) { h+=`<p>🛠️ Services:</p><ul style="list-style:none;padding-left:6px;">`; state.selectedServices.forEach(s=>h+=`<li>• ${s.name} - ₹${s.price}</li>`); h+=`</ul>`; }
+                sc.innerHTML = h || '<p>Select services</p>';
+            }
+            document.getElementById('backFromService').addEventListener('click', () => showPage('salonPage'));
+            document.getElementById('confirmBookingBtn').addEventListener('click', () => {
+                if (state.selectedServices.length===0) return showNotification('Select a service', true);
+                const booking = {
+                    id: Date.now(), username: state.currentUser?.username, salon: state.selectedSalon,
+                    location: state.selectedLocation, address: state.address, landmark: state.landmark,
+                    date: state.selectedDate, time: state.selectedTime, services: [...state.selectedServices],
+                    barber: state.currentBarber || 'Karthik', phone: '9876543210', rating: null, review: '', createdAt: new Date().toISOString()
+                };
+                state.bookings.unshift(booking);
+                localStorage.setItem('salonBookings', JSON.stringify(state.bookings));
+                displayConfirmation(booking); showPage('confirmationPage'); showNotification('Booked!');
+            });
+            function displayConfirmation(booking) {
+                let h = `<p><strong>💈 Salon:</strong> ${booking.salon}</p><p><strong>📅 Date:</strong> ${booking.date}</p><p><strong>⏰ Time:</strong> ${booking.time}</p><p><strong>✂️ Barber:</strong> ${booking.barber}</p><p><strong>📍 Location:</strong> ${booking.location}</p><p><strong>🏠 Address:</strong> ${booking.address}</p><p><strong>🛠️ Services:</strong></p><ul>`;
+                booking.services.forEach(s=>h+=`<li>${s.name} - ₹${s.price}</li>`); h+=`</ul>`;
+                let t=0; booking.services.forEach(s=>{let p=s.price; if(typeof p==='string') p=parseInt(p.split('-')[0])||0; t+=p;});
+                h+=`<p style="margin-top:8px;font-size:1rem;"><strong>💰 Total: ₹${t}</strong></p>`;
+                document.getElementById('bookingDetails').innerHTML = h;
+            }
+            document.getElementById('backFromConfirm').addEventListener('click', () => showPage('homePage'));
+
+            function renderMyBookings() {
+                const container = document.getElementById('bookingsList'); container.innerHTML = '';
+                const userBookings = state.bookings.filter(b => b.username === state.currentUser?.username);
+                if (userBookings.length === 0) { container.innerHTML = '<p class="text-center" style="color:var(--light-gold);">No bookings</p>'; return; }
+                const sorted = [...userBookings].sort((a,b) => b.id - a.id);
+                sorted.forEach((b, idx) => {
+                    const card = document.createElement('div'); card.className = 'booking-card';
+                    card.innerHTML = `<strong>${b.salon}</strong> - ${b.date} ${b.time}<br><strong>Barber:</strong> ${b.barber}<br>${b.services.map(s=>s.name).join(', ')}<br>
+                    <div style="margin-top:8px;"><label style="color:var(--light-gold);font-size:0.8rem;">⭐:</label>
+                    <select class="ratingSelect" data-idx="${idx}" style="padding:4px;border-radius:10px;background:#0a1930;color:white;border:1px solid var(--gold);font-size:0.7rem;"><option value="">Rate</option>${[5,4,3,2,1].map(v=>`<option value="${v}" ${b.rating==v?'selected':''}>${v}</option>`).join('')}</select>
+                    <input class="reviewInput" placeholder="Review" value="${b.review||''}" data-idx="${idx}" style="margin-top:4px;width:100%;padding:6px;border-radius:10px;background:#0a1930;color:white;border:1px solid var(--gold);font-size:0.7rem;">
+                    <button class="saveReviewBtn" data-idx="${idx}" style="background:var(--gold);color:#0a1930;border:none;padding:5px 10px;border-radius:12px;margin-top:4px;font-weight:700;cursor:pointer;font-size:0.7rem;">Save</button></div>`;
+                    container.appendChild(card);
+                });
+                document.querySelectorAll('.saveReviewBtn').forEach(btn => {
+                    btn.addEventListener('click', function() {
+                        const i = this.dataset.idx;
+                        const actualIdx = state.bookings.findIndex(b => b.id === userBookings[i].id);
+                        if (actualIdx === -1) return;
+                        state.bookings[actualIdx].rating = document.querySelector(`.ratingSelect[data-idx="${i}"]`).value;
+                        state.bookings[actualIdx].review = document.querySelector(`.reviewInput[data-idx="${i}"]`).value;
+                        localStorage.setItem('salonBookings', JSON.stringify(state.bookings));
+                        showNotification('Review saved!');
+                    });
+                });
+            }
+            document.getElementById('backFromMyBookings').addEventListener('click', () => showPage('homePage'));
+
+            if (state.users.length === 0) {
+                state.users.push({ username: 'demo', phone: '9999999999', password: 'demo1234' });
+                localStorage.setItem('salonUsers', JSON.stringify(state.users));
+            }
+            updateNav();
+        })();
+    </script>
+</body>
+</html>
